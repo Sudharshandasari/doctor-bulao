@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doctor Bulao - Voice Booking</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f0f4ff;padding:16px;color:#111}
+.top{background:#1a3a8f;color:white;padding:18px;border-radius:16px;text-align:center}
+.top h1{margin:0;font-size:28px}
+.top p{margin:6px 0 0;font-size:16px;opacity:.9}
+.lang{display:flex;gap:8px;justify-content:center;margin:14px 0;flex-wrap:wrap}
+.lang button{padding:10px 16px;border-radius:20px;border:2px solid #1a3a8f;background:white;font-size:16px;cursor:pointer;font-weight:bold}
+.lang button.active{background:#1a3a8f;color:white}
+.card{background:white;border-radius:16px;padding:18px;margin:12px 0;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.big-mic{width:150px;height:150px;border-radius:50%;background:#FFC107;border:5px solid #1a3a8f;font-size:55px;cursor:pointer;display:block;margin:10px auto}
+.big-mic.listening{background:#ff5252;animation:pulse 1s infinite}
+@keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+#status{text-align:center;font-size:20px;font-weight:bold;min-height:28px}
+#transcript{text-align:center;font-size:18px;color:#333;min-height:26px}
+#assistant{font-size:22px;line-height:1.4;text-align:center}
+.btn{width:100%;padding:16px;border:none;border-radius:12px;font-size:20px;font-weight:bold;cursor:pointer;margin-top:10px}
+.btn-blue{background:#1a3a8f;color:white}
+.btn-yellow{background:#FFC107;color:black}
+.clinic{border:2px solid #ddd;border-radius:12px;padding:12px;margin:10px 0;cursor:pointer}
+.clinic.selected{border-color:#1a3a8f;background:#e8eeff}
+.clinic h3{margin:0;font-size:20px}
+.clinic p{margin:4px 0;font-size:16px}
+.hidden{display:none}
+.success{font-size:32px;text-align:center}
+.token{font-size:52px;font-weight:900;color:#1a3a8f;text-align:center;margin:8px 0}
+.small{font-size:14px;color:#666;text-align:center}
+</style>
+</head>
+<body>
+<div class="top"><h1>🩺 Doctor Bulao</h1><p>Bolo aur Book Karo - Speak & Book</p></div>
+
+<div class="lang">
+<button onclick="setLang('hi-IN','Hindi')" id="b-hi" class="active">हिन्दी</button>
+<button onclick="setLang('gu-IN','Gujarati')" id="b-gu">ગુજરાતી</button>
+<button onclick="setLang('en-IN','Hinglish')" id="b-en">Hinglish</button>
+</div>
+
+<div class="card">
+<div id="status">Tap Mic and Speak 👇</div>
+<button class="big-mic" id="micBtn" onclick="startListening()">🎤</button>
+<div id="transcript"></div>
+<div id="assistant">Namaste! Bolo - "Mujhe kal subah doctor ko dikhana hai"</div>
+<button class="btn btn-yellow" onclick="speakAgain()">🔊 Suno Phir Se / Listen Again</button>
+</div>
+
+<div class="card" id="clinicCard">
+<h2 style="text-align:center;margin:0">Nazdeeki Clinic - Nearby Clinics</h2>
+<div class="clinic" onclick="selectClinic(0,this)"><h3>Dr. Patel - Sarkari Clinic</h3><p>📍 1.2 km • Kal Subah 10 baje • Token available</p><p>₹ Free • Bukhar, Diabetes, BP</p></div>
+<div class="clinic" onclick="selectClinic(1,this)"><h3>Dr. Shah - Private Clinic</h3><p>📍 2.0 km • Kal Subah 11 baje • Token available</p><p>₹ 200 • General Physician</p></div>
+<div class="clinic" onclick="selectClinic(2,this)"><h3>Dr. Mehta - Sarkari Hospital</h3><p>📍 3.5 km • Kal Dopahar 12 baje • Token available</p><p>₹ Free • Child & General</p></div>
+<button class="btn btn-blue" onclick="confirmBooking()">✅ Is Doctor Ko Book Karo - Confirm by Voice or Tap</button>
+</div>
+
+<div class="card hidden" id="confirmCard">
+<div class="success">✅ Booked!</div>
+<div class="token">Token No. 12</div>
+<p style="text-align:center;font-size:22px" id="confirmText">Kal subah 10 baje, Dr. Patel ke paas booked hai.</p>
+<button class="btn btn-yellow" onclick="readPrescription()">💊 Prescription Suno - Read Prescription</button>
+<button class="btn btn-blue" onclick="location.reload()">🔄 Nayi Booking / New Booking</button>
+<p class="small">Voice Reminder: 1 hour before visit you will get a voice reminder.</p>
+</div>
+
+<script>
+let currentLang='hi-IN';
+let selected=0;
+let step=0;
+const clinics=[
+ {name:"Dr. Patel",time:"Kal subah 10 baje",type:"Sarkari Clinic"},
+ {name:"Dr. Shah",time:"Kal subah 11 baje",type:"Private Clinic"},
+ {name:"Dr. Mehta",time:"Kal dopahar 12 baje",type:"Sarkari Hospital"}
+];
+function setLang(code,label){
+ currentLang=code;
+ document.querySelectorAll('.lang button').forEach(b=>b.classList.remove('active'));
+ if(code==='hi-IN') document.getElementById('b-hi').classList.add('active');
+ if(code==='gu-IN') document.getElementById('b-gu').classList.add('active');
+ if(code==='en-IN') document.getElementById('b-en').classList.add('active');
+ speak("Language "+label+" selected. Bolo, kis doctor ko dikhana hai?");
+}
+function speak(text){
+ const u=new SpeechSynthesisUtterance(text);
+ u.lang=currentLang; u.rate=0.9;
+ speechSynthesis.cancel(); speechSynthesis.speak(u);
+ document.getElementById('assistant').innerText=text;
+}
+function speakAgain(){
+ const t=document.getElementById('assistant').innerText;
+ speak(t);
+}
+function selectClinic(i,el){
+ selected=i;
+ document.querySelectorAll('.clinic').forEach(c=>c.classList.remove('selected'));
+ el.classList.add('selected');
+ speak(clinics[i].name+" chuna gaya. Confirm karne ke liye bolo - Haan Book Karo");
+}
+function confirmBooking(){
+ document.getElementById('clinicCard').classList.add('hidden');
+ document.getElementById('confirmCard').classList.remove('hidden');
+ const msg="Badhaai ho! "+clinics[selected].time+", "+clinics[selected].name+" ke paas, token number 12 booked hai. Ek ghante pehle hum aapko yaad dilayenge.";
+ speak(msg);
+ document.getElementById('confirmText').innerText=msg;
+}
+function readPrescription(){
+ speak("Aapki dawai: Subah 1 goli khane ke baad, Shaam ko 1 goli khane ke baad. Zyada paani piyo aur aaram karo.");
+}
+function startListening(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){ alert("Please open in Google Chrome on laptop/mobile"); return; }
+ const rec=new SR();
+ rec.lang=currentLang; rec.interimResults=false;
+ document.getElementById('micBtn').classList.add('listening');
+ document.getElementById('status').innerText="Sun raha hoon... Listening...";
+ rec.start();
+ rec.onresult=(e)=>{
+  const text=e.results[0][0].transcript;
+  document.getElementById('transcript').innerText='You said: "'+text+'"';
+  document.getElementById('micBtn').classList.remove('listening');
+  handleVoice(text.toLowerCase());
+ };
+ rec.onerror=()=>{ document.getElementById('micBtn').classList.remove('listening'); document.getElementById('status').innerText="Phir se try karo"; };
+}
+function handleVoice(t){
+ if(t.includes("book")||t.includes("haan")||t.includes("yes")||t.includes("patel")||t.includes("shah")||t.includes("mehta")||t.includes("doctor")||t.includes("bukhar")||t.includes("fever")){
+  if(t.includes("shah")) selectClinic(1,document.querySelectorAll('.clinic')[1]);
+  else if(t.includes("mehta")) selectClinic(2,document.querySelectorAll('.clinic')[2]);
+  else selectClinic(0,document.querySelectorAll('.clinic')[0]);
+  setTimeout(confirmBooking,1200);
+ } else {
+  speak("Samajh gaya. Aapke liye nazdeeki clinic dikha raha hoon. Bolo - Dr Patel ko book karo.");
+ }
+}
+window.onload=()=>{ speak("Namaste! Doctor Bulao me swagat hai. Bolo - mujhe doctor ko dikhana hai"); };
+</script>
+</body>
+</html>
